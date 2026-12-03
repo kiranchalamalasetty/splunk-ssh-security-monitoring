@@ -1,0 +1,19 @@
+index=* sourcetype=linux_secure
+("Failed password" OR "Accepted password" OR "session opened" OR "session closed")
+| where match(_raw,"sshd(-session)?\[")
+| rex field=_raw "for (?:invalid user )?(?<auth_user>\S+) from (?<src_ip>\S+) port (?<src_port>\d+)"
+| rex field=_raw "session (?<session_action>opened|closed) for user (?<session_user>[^(\s]+)"
+| eval username=coalesce(auth_user,session_user)
+| eval event_type=case(
+    match(_raw,"Accepted password"),"AUTH_SUCCESS",
+    match(_raw,"Failed password"),"AUTH_FAILURE",
+    session_action="opened","SESSION_OPENED",
+    session_action="closed","SESSION_CLOSED"
+)
+| stats
+    count(eval(event_type="AUTH_FAILURE")) as failed_logins
+    count(eval(event_type="AUTH_SUCCESS")) as successful_logins
+    count(eval(event_type="SESSION_OPENED")) as sessions_opened
+    count(eval(event_type="SESSION_CLOSED")) as sessions_closed
+    by username
+| table username failed_logins successful_logins sessions_opened sessions_closed

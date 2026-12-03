@@ -1,0 +1,13 @@
+index=* sourcetype=linux_secure
+("session opened" OR "session closed")
+| where match(_raw,"sshd(-session)?\[")
+| rex field=_raw "sshd(-session)?\[(?<sshd_pid>\d+)\]"
+| rex field=_raw "session (?<session_action>opened|closed) for user (?<username>[^(\s]+)"
+| stats
+    earliest(_time) as session_start
+    latest(_time) as session_end
+    count(eval(session_action="opened")) as opened
+    count(eval(session_action="closed")) as closed
+    by username sshd_pid
+| eval duration_seconds=round(session_end-session_start,2)
+| table username sshd_pid opened closed duration_seconds

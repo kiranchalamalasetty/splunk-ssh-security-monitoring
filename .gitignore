@@ -1,0 +1,10 @@
+# Keep raw authentication logs private
+Dataset/*.log
+Dataset/*.txt
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Local environment files
+.env

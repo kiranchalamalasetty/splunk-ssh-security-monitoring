@@ -1,0 +1,5 @@
+index=* sourcetype=linux_secure "Failed password"
+| where match(_raw,"sshd(-session)?\[")
+| rex field=_raw "Failed password for (?:invalid user )?(?<username>\S+) from (?<src_ip>\S+) port (?<src_port>\d+)"
+| stats count as failed_attempts by username src_ip
+| sort - failed_attempts
